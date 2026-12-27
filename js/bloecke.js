@@ -1,0 +1,30 @@
+/* Block-Programmierung: erzeugt denselben einfachen Python-Code wie der Editor. */
+const Bloecke = {
+  init(ort, geaendert) {
+    if (this.w) return; pythonGenerator.INDENT = '    '; const G = pythonGenerator, N = PyOrder.NONE, zeile = c => c + '\n';
+    const def = [], B = (typ, text, args, farbe, gen, opt = {}) => { def.push({ type: typ, message0: text, args0: args, colour: farbe, previousStatement: null, nextStatement: null, inputsInline: true, ...opt }); G.forBlock[typ] = b => gen(n => G.valueToCode(b, n, N) || '0', n => b.getFieldValue(n), b); };
+    const W = n => ({ type: 'input_value', name: n, check: 'Number' }), wahl = (n, o) => ({ type: 'field_dropdown', name: n, options: o }), warte = wahl('W', [['warten', ''], ['nicht warten', ', wait=False']]), kam = wahl('K', [['rechts', 'kamera_rechts'], ['links', 'kamera_links']]);
+    const wert = { previousStatement: undefined, nextStatement: undefined }, aus = (typ, text, args, farbe, output, code) => { const d = { type: typ, message0: text, args0: args, colour: farbe, output }; def.push(d); G.forBlock[typ] = b => [code(n => b.getFieldValue(n)), PyOrder.FUNCTION_CALL]; };
+    B('f_gerade', 'fahre %1 mm, Tempo %2 %3', [W('A'), W('T'), warte], 200, (v, f) => zeile(`antrieb.gerade(${v('A')}, tempo=${v('T')}${f('W')})`));
+    B('f_drehen', 'drehe %1 Grad nach rechts %2', [W('A'), warte], 200, (v, f) => zeile(`antrieb.drehen(${v('A')}${f('W')})`));
+    B('f_kurve', 'Kurve Radius %1 mm, %2 Grad', [W('R'), W('A')], 200, v => zeile(`antrieb.kurve(${v('R')}, ${v('A')})`));
+    B('f_fahren', 'fahre los mit Tempo %1, Lenkung %2', [W('T'), W('L')], 200, v => zeile(`antrieb.fahren(${v('T')}, ${v('L')})`));
+    B('f_bremsen', 'bremsen', [], 200, () => zeile('antrieb.bremsen()')); B('f_reset', 'Strecke auf 0 setzen', [], 200, () => zeile('antrieb.reset()'));
+    B('g_hoehe', 'Gabel auf %1 mm %2', [W('A'), warte], 20, (v, f) => zeile(`gabel.auf_hoehe(${v('A')}${f('W')})`));
+    B('g_holen', 'Kiste aufnehmen, %1 mm hineinfahren', [W('A')], 20, v => zeile(`kiste_aufnehmen(antrieb, gabel, ${v('A')})`)); B('g_stellen', 'Kiste auf Workbench stellen, %1 mm hineinfahren', [W('A')], 20, v => zeile(`kiste_abstellen(antrieb, gabel, ${v('A')})`));
+    B('w_sleep', 'warte %1 Sekunden', [W('A')], 60, v => zeile(`sleep(${v('A')})`)); B('w_alle', 'warte auf Antrieb und Gabel', [], 60, () => zeile('warte_auf(antrieb, gabel)'));
+    B('k_schau', 'zeige Kamera %1, erkenne %2', [kam, wahl('M', [['Kisten', '"gruen"'], ['Karten', '"punkte"']])], 150, (v, f) => zeile(`${f('K')}.vorschau(${f('M')}, wait=False)`));
+    aus('k_suchen', 'fahre, bis Kiste %1 ist (gefunden?)', [kam], 150, 'Boolean', f => `kiste_suchen(antrieb, ${f('K')})`);
+    aus('k_karten', 'Nummern der Karten %1', [kam], 150, 'Array', f => `[k.nummer for k in ${f('K')}.karten()]`); aus('k_kisten', 'Anzahl Kisten %1', [kam], 150, 'Number', f => `len(${f('K')}.kisten())`);
+    aus('m_strecke', 'gefahrene Strecke in mm', [], 200, 'Number', () => 'antrieb.strecke()'); aus('m_winkel', 'gedrehter Winkel', [], 200, 'Number', () => 'antrieb.winkel()'); aus('m_fertig', 'Antrieb fertig?', [], 200, 'Boolean', () => 'antrieb.fertig()'); aus('m_hoehe', 'Höhe der Gabel in mm', [], 20, 'Number', () => 'gabel.hoehe()');
+    Blockly.defineBlocksWithJsonArray(def);
+    const b = (type, werte = {}) => ({ kind: 'block', type, inputs: Object.fromEntries(Object.entries(werte).map(([k, v]) => [k, { shadow: { type: 'math_number', fields: { NUM: v } } }])) }), kat = (name, colour, contents) => ({ kind: 'category', name, colour, contents });
+    this.w = Blockly.inject(ort, { media: 'libs/media/', renderer: 'zelos', trashcan: true, sounds: false, zoom: { controls: true, wheel: true, startScale: 0.75, pinch: true }, move: { scrollbars: true, drag: true, wheel: false }, grid: { spacing: 24, length: 2, colour: '#d5d9df' },
+      toolbox: { kind: 'categoryToolbox', contents: [kat('Fahren', '200', [b('f_gerade', { A: 100, T: 100 }), b('f_drehen', { A: 90 }), b('f_kurve', { R: 150, A: 90 }), b('f_fahren', { T: 40, L: 0 }), b('f_bremsen'), b('f_reset'), b('m_strecke'), b('m_winkel'), b('m_fertig')]), kat('Gabel', '20', [b('g_hoehe', { A: 60 }), b('g_holen', { A: 158 }), b('g_stellen', { A: 158 }), b('m_hoehe')]), kat('Kamera', '150', [b('k_suchen'), b('k_karten'), b('k_kisten'), b('k_schau')]), kat('Warten', '60', [b('w_sleep', { A: 1 }), b('w_alle')]),
+        kat('Wiederholen', '120', [b('controls_repeat_ext', { TIMES: 4 }), { kind: 'block', type: 'controls_whileUntil' }, b('controls_for', { FROM: 1, TO: 5, BY: 1 }), { kind: 'block', type: 'controls_forEach' }, { kind: 'block', type: 'controls_flow_statements' }]), kat('Wenn', '210', [{ kind: 'block', type: 'controls_if' }, { kind: 'block', type: 'controls_ifelse' }, { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' }, { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' }]), kat('Rechnen', '230', [{ kind: 'block', type: 'math_number' }, { kind: 'block', type: 'math_arithmetic' }, { kind: 'block', type: 'math_round' }, { kind: 'block', type: 'text' }, { kind: 'block', type: 'text_print' }, { kind: 'block', type: 'lists_length' }, { kind: 'block', type: 'lists_getIndex' }]), { kind: 'category', name: 'Variablen', colour: '330', custom: 'VARIABLE' }, { kind: 'category', name: 'Eigene Blöcke', colour: '290', custom: 'PROCEDURE' }] } });
+    try { const s = JSON.parse(localStorage.getItem('sw_bloecke')); if (s) Blockly.serialization.workspaces.load(s, this.w); } catch { /* leer anfangen */ }
+    this.w.addChangeListener(e => { if (e.isUiEvent) return; try { localStorage.setItem('sw_bloecke', JSON.stringify(Blockly.serialization.workspaces.save(this.w))); } catch { /* Speicher gesperrt */ } geaendert(); });
+  },
+  code() { return this.w ? pythonGenerator.workspaceToCode(this.w).replace(/^(\w+) = None\n/gm, '').replace(/\n{3,}/g, '\n\n').trim() + '\n' : ''; },
+  leer() { return !this.w || this.w.getAllBlocks(false).length === 0; },
+};

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Smart Warehouse Simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f7b52c'/%3E%3Cpath d='M9 5v20M9 21h15M14 10h9v8h-9z' stroke='%2323272e' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong class="name">Smart Warehouse</strong>
+  <div class="wahl" id="aufgabe" role="radiogroup" aria-label="Aufgabe">
+    <button data-w="1" role="radio">Aufgabe 1<small>Regale räumen</small></button>
+    <button data-w="2" role="radio">Aufgabe 2<small>Bestellung holen</small></button>
+  </div>
+  <button id="auslosen" title="Neue Kisten oder Karten auslosen">Auslosen</button>
+  <span class="luecke"></span>
+  <button id="aufbau">Aufbau</button>
+  <button id="datei">Datei</button>
+  <button id="hilfe" aria-label="Hilfe">?</button>
+</header>
+<main id="haupt">
+  <section id="links">
+    <nav class="reiter"><button data-r="code" class="an">Python</button><button data-r="bloecke">Blöcke</button><span class="luecke"></span><span id="gespeichert"></span></nav>
+    <div id="code"></div>
+    <div id="bloecke" hidden></div>
+    <div id="tasten"><button data-t="befehle" class="stark">+ Befehl</button><button data-t="zurueck" aria-label="Rückgängig">↶</button><button data-t="vor" aria-label="Wiederholen">↷</button><button data-t="raus" aria-label="Weniger einrücken">⇤</button><button data-t="rein" aria-label="Einrücken">⇥</button><button data-z=":">:</button><button data-z="()">( )</button><button data-z='""'>" "</button><button data-z=" = ">=</button><button data-z="_">_</button><button data-z="#">#</button></div>
+    <div id="konsole" aria-live="polite"></div>
+  </section>
+  <div id="griff" role="separator" aria-label="Breite ändern"></div>
+  <section id="rechts">
+    <canvas id="bild"></canvas>
+    <canvas id="ueber"></canvas>
+    <div id="ansicht" class="gruppe"><button data-b="schraeg" class="an">Schräg</button><button data-b="oben">Oben</button><button data-b="folgen">Folgen</button></div>
+    <div id="werkzeug" class="gruppe"><button id="k0" aria-pressed="false">Kamera rechts</button><button id="k1" aria-pressed="false">Kamera links</button><button id="massband" aria-pressed="false">Maßband</button></div>
+    <div id="mass" hidden></div>
+    <details id="punkte"><summary><b id="summe">0</b> von 100 Punkten</summary><table></table><p>Dazu kommen am Wettbewerb bis zu 50 Punkte für die Überraschungsregel.</p></details>
+    <div id="laden">3D-Welt wird geladen …</div>
+  </section>
+</main>
+<footer>
+  <button id="start" class="start">Start</button>
+  <button id="spielen" aria-label="Aufnahme abspielen" disabled>▶</button>
+  <time id="zeit">0:00,0</time>
+  <div id="strahl" role="slider" tabindex="0" aria-label="Zeitstrahl" aria-valuemin="0"><canvas></canvas></div>
+  <button id="live" hidden>Live</button>
+  <label class="tempo">Tempo <select id="tempo"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="100">Max</option></select></label>
+</footer>
+
+<dialog id="d-befehle"><h2>Befehl einfügen</h2><div id="befehle"></div><button class="zu">Schließen</button></dialog>
+
+<dialog id="d-datei"><h2>Datei</h2>
+  <div class="liste">
+    <button id="lade-main"><b>main.py herunterladen</b><small>Fertig für den Roboter, mit allen Imports</small></button>
+    <button id="zeig-main"><b>main.py ansehen</b><small>So sieht dein Programm mit Imports aus</small></button>
+    <button id="lade-zip"><b>Alle anderen Dateien als ZIP</b><small>antrieb, gabel, kamera, bloecke, regelung, config und die Testprogramme</small></button>
+    <label class="knopf"><b>Programm öffnen</b><small>Eine main.py weiterbearbeiten</small><input type="file" id="oeffnen" accept=".py,text/plain,text/x-python"></label>
+    <button data-bsp="kiste"><b>Beispiel: eine Kiste holen</b><small>Für Aufgabe 1</small></button>
+    <button data-bsp="karten"><b>Beispiel: Karten lesen</b><small>Für Aufgabe 2</small></button>
+    <button data-bsp="leer"><b>Leeres Programm</b><small>Von vorne anfangen</small></button>
+  </div><button class="zu">Schließen</button></dialog>
+
+<dialog id="d-main"><h2>main.py</h2><pre></pre><button class="zu">Schließen</button></dialog>
+
+<dialog id="d-aufbau"><h2>Aufbau</h2>
+  <form method="dialog">
+    <fieldset><legend>Start</legend>
+      <label>Ladestation <select id="station"><option value="A">A (bei Karte 1 bis 3)</option><option value="C">C (bei Karte 4 bis 6)</option></select></label>
+      <label>Blickrichtung <select id="richtung"><option value="innen">Zur Feldmitte</option><option value="90">Zur Workbench</option><option value="-90">Zu den Regalen</option><option value="aussen">Zur Bande</option></select></label>
+      <label><span id="faecher-text">Kisten in Fach</span> <input id="faecher" inputmode="numeric" autocomplete="off"></label>
+      <p class="klein">Fach 1, 4 und 7 liegen auf der Seite der Workbench, 3, 6 und 9 ganz hinten.</p>
+    </fieldset>
+    <fieldset><legend>Realismus</legend>
+      <label class="haken"><input type="checkbox" id="realistisch"> Kleine Fehler wie in echt (Räder, Startposition, Kamera)</label>
+      <label>Regale <select id="regalfarbe"><option value="grau">Grau, wie bei euch</option><option value="offiziell">Schwarz-rot, wie in den Regeln</option></select></label>
+      <label class="knopf schmal"><b>Eigenes Mattenbild laden</b><small>Bild der offiziellen Matte, Workbench oben</small><input type="file" id="mattenbild" accept="image/*"></label>
+    </fieldset>
+    <fieldset><legend>Roboter</legend><div id="werte"></div>
+      <p class="klein">Diese Werte landen auch in der config.py aus dem ZIP. Sie sind aus euren Fotos gemessen, messt sie bitte am Roboter nach.</p>
+      <button type="button" id="werte-zurueck">Auf Fotowerte zurücksetzen</button>
+    </fieldset>
+    <div class="fuss"><button value="ok" class="start">Übernehmen</button></div>
+  </form></dialog>
+
+<dialog id="d-hilfe"><h2>So geht es</h2>
+  <ol><li>Schreib links dein Programm. Imports brauchst du nicht, die kommen beim Herunterladen von allein dazu.</li><li>Tippe auf <b>Start</b>. Der Roboter fährt genau das, was auch die echte main.py machen würde.</li><li>Zieh am Zeitstrahl, um eine Stelle noch einmal anzuschauen. Rote Striche sind Zusammenstöße, grüne sind Punkte.</li><li>Lade unter <b>Datei</b> die main.py und einmal das ZIP herunter und kopiere beides in denselben Ordner auf dem Raspberry Pi.</li></ol>
+  <p><b>3D-Ansicht:</b> Mit einem Finger drehen, mit zwei Fingern zoomen und schieben. Mit der Maus: links drehen, rechts schieben, Rad zoomen.</p>
+  <p><b>Maßband:</b> Einschalten und zwei Punkte antippen.</p>
+  <p class="klein">Maße und Punkte nach den internationalen Regeln vom 2. November 2026. Dies ist kein offizielles Angebot der WRO.</p>
+  <button class="zu">Schließen</button></dialog>
+
+<script src="libs/skulpt.min.js"></script>
+<script src="libs/skulpt-stdlib.js"></script>
+<script src="libs/libs.js"></script>
+<script src="js/dateien.js"></script>
+<script src="js/feld.js"></script>
+<script src="js/simulation.js"></script>
+<script src="js/python.js"></script>
+<script src="js/roboter3d.js"></script>
+<script src="js/ansicht.js"></script>
+<script src="js/bloecke.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
